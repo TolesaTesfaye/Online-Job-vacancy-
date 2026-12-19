@@ -1,0 +1,55 @@
+# .NET
+*.dll
+*.exe
+*.pdb
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln.docstates
+packages/
+.nuget/
+
+# Entity Framework Core
+*.db
+*.db-shm
+*.db-wal
+
+# Rider
+.idea/
+*.sln.iml
+
+# Node / npm
+node_modules/
+dist/
+build/
+*.log
+.npm
+.env
+.env.local
+.env.*.local
+
+# React / Vite
+coverage/
+.cache/
+
+# IDE
+.DS_Store
+Thumbs.db
+
+# User Secrets
+secrets.json
+appsettings.Local.json
+
+# Temporary files
+*.tmp
+temp/
+
+# Database
+*.mdf
+*.ldf
+
+# Docker
+.env.docker

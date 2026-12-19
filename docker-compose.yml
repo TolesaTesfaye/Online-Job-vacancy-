@@ -1,0 +1,72 @@
+services:
+  # SQL Server Database
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: online_job_vacancy_db
+    environment:
+      SA_PASSWORD: "P@ssw0rd1234"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_TCP_PORT: "1433"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./Database/Scripts:/scripts
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "P@ssw0rd1234", "-C", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - online-job-vacancy-network
+    restart: unless-stopped
+
+  # Backend API (auto-migrates OnlineJobVacancyDB and seeds lookup data + admin user on startup)
+  api:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: online_job_vacancy_api
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=mssql;Database=OnlineJobVacancyDB;User Id=sa;Password=P@ssw0rd1234;TrustServerCertificate=True;"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ASPNETCORE_URLS: "http://+:5050"
+      FileUpload__ResumeStoragePath: "/app/uploads/resumes"
+    ports:
+      - "5050:5050"
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mssql:
+        condition: service_healthy
+    networks:
+      - online-job-vacancy-network
+    restart: unless-stopped
+
+  # Frontend React App
+  frontend:
+    build:
+      context: ./Frontend/online-job-vacancy
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "http://localhost:5050/api"
+    container_name: online_job_vacancy_frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    networks:
+      - online-job-vacancy-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  online-job-vacancy-network:
+    driver: bridge
